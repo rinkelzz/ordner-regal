@@ -1,6 +1,7 @@
 # Ordner-Regal für Synology
 
 [![Buy Me a Coffee](https://img.shields.io/badge/Buy%20me%20a%20coffee-☕-FFDD00?style=for-the-badge&logo=buymeacoffee&logoColor=black)](https://buymeacoffee.com/lapalutschi)
+[![Installieren über paket.lapalutschi.de](https://img.shields.io/badge/Paket--Zentrum-paket.lapalutschi.de-2b6cb0?style=for-the-badge&logo=synology&logoColor=white)](#installation-auf-der-synology)
 
 [![Tests](https://github.com/rinkelzz/ordner-regal/actions/workflows/ci.yml/badge.svg)](https://github.com/rinkelzz/ordner-regal/actions/workflows/ci.yml)
 [![Release](https://img.shields.io/github/v/release/rinkelzz/ordner-regal?include_prereleases)](https://github.com/rinkelzz/ordner-regal/releases)
@@ -161,9 +162,14 @@ DSM – jeder nur seinen eigenen Ordner `homes/<benutzername>`; wer in DSM die g
 
 Voraussetzung: DSM 7. Ein Paket für alle Modelle – **Intel/AMD** und **ARM** (ARMv8, ARMv7).
 
-1. Unter [Releases](https://github.com/rinkelzz/ordner-regal/releases) die neueste
-   `ordnerregal-<version>-0001-noarch.spk` herunterladen.
-2. DSM → **Paket-Zentrum** → **Manuelle Installation** → SPK auswählen → Hinweis zu Drittanbieter-Paketen bestätigen.
+1. **Paketquelle einrichten (einmalig, empfohlen):** DSM → **Paket-Zentrum** → **Einstellungen**
+   - **Allgemein → Vertrauensebene:** „Beliebiger Herausgeber“ (die Pakete sind nicht von Synology signiert),
+   - **Paketquellen → Hinzufügen:** Name `Lapalutschi Apps`, Ort `https://paket.lapalutschi.de`.
+2. Im Paket-Zentrum unter **Community** „Ordner-Regal“ auswählen → **Installieren**. Updates erscheinen danach
+   automatisch dort – ebenso alle anderen Lapalutschi-Apps.
+
+   *Ohne Internet:* unter [Releases](https://github.com/rinkelzz/ordner-regal/releases) die neueste `ordnerregal-<version>-0001-noarch.spk` herunterladen →
+   Paket-Zentrum → **Manuelle Installation** → SPK auswählen → Hinweis zu Drittanbieter-Paketen bestätigen.
 3. Im Assistenten eingeben:
    - ein Passwort für den Benutzer `admin` (mindestens 8 Zeichen),
    - optional einen **Namen** für die Kopfzeile (z. B. „Familie Rinkel“ oder den Firmennamen),
@@ -192,18 +198,11 @@ Danach entscheidet DSM, welche Benutzer die Dokumente sehen (siehe [Rechte](#rec
 
 ## Updates über das Paket-Zentrum
 
-Neue Releases erscheinen im Paket-Zentrum zum Aktualisieren.
-Einmalig einrichten:
+Ist die Paketquelle `Lapalutschi Apps` (`https://paket.lapalutschi.de`) eingerichtet (siehe [Installation](#installation-auf-der-synology)),
+bietet das Paket-Zentrum neue Versionen von selbst an – unter **Installiert** mit „Aktualisieren“ oder automatisch,
+wenn dort automatische Updates eingeschaltet sind. Daten und Einstellungen bleiben erhalten.
 
-1. **Paket-Zentrum → Einstellungen → Allgemein → Vertrauensebene:** „Beliebiger Herausgeber“
-   (das Paket ist nicht von Synology signiert).
-2. **Paket-Zentrum → Einstellungen → Paketquellen → Hinzufügen** – eine von beiden:
-   - **Zentrale Paketquelle (empfohlen):** Name `Lapalutschi Apps`, Ort `https://paket.lapalutschi.de` – eine Quelle
-     für alle Lapalutschi-Apps: Im Paket-Zentrum erscheinen sie unter *Community* und lassen sich
-     dort auch neu installieren. Die NAS braucht dafür Internet.
-   - **App als eigene Paketquelle:** Name `Ordner-Regal`, Ort `http://127.0.0.1:8800/spk` (bei geändertem Port
-     entsprechend – die genaue Adresse steht in der App unter **Verwaltung → System → Updates**). Funktioniert,
-     solange die App läuft. Bitte nicht beide Quellen gleichzeitig eintragen.
+Ohne Internet ist die App ihre eigene Paketquelle: Name `Ordner-Regal`, Ort `http://127.0.0.1:8800/spk` (bei geändertem Port entsprechend – die genaue Adresse steht in der App unter **Verwaltung → System → Updates**). Funktioniert, solange die App läuft. Bitte nicht beide Quellen gleichzeitig eintragen.
 
 Ein DSM-Update auf Xpenology/Arc-Loader setzt die Paketquellen manchmal zurück – mit der zentralen Quelle muss dann
 nur ein Eintrag neu angelegt werden.
