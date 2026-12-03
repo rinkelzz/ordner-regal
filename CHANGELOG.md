@@ -2,6 +2,20 @@
 
 Alle nennenswerten Änderungen an diesem Projekt. Versionen nach [Semantic Versioning](https://semver.org/lang/de/).
 
+## [0.6.0] – 2026-12-03
+
+### Geändert – Oberfläche aufgeräumt
+- **Linien-Icons statt Emoji**: Navigation, Knöpfe, Verwaltung und Hinweise nutzen einen einheitlichen Icon-Satz
+  (Lucide, im Paket eingebaut – keine Internetverbindung nötig).
+- **Ruhigere Schrift**: keine Überschriften in Großbuchstaben mehr, weniger Fettdruck, Zahlen in gleich breiten Ziffern.
+- **Ruhigere Farben**: Zähler im Reiter neutral (rot nur bei überfälligen Fristen), „Erledigt“ in den Fristen nicht mehr in
+  jeder Zeile blau gefüllt, Fristen-Kasten beim Dokument ohne Gelb.
+- **Ordnerfarben matter** – wie echte Pappordner. Vorhandene Ordner werden automatisch in den passenden Ton umgesetzt.
+- **Geöffneter Ordner** trägt sein Rückenschild als Titel; die Fristen-Liste links erscheint nur noch auf der Regalseite.
+- **Legende unter dem Regal** statt Fließtext; leere Ordner zeigen „leer“ statt „0 Dok.“; Suchfeld heißt nur noch „Suchen“.
+- **Handy**: Reiter mit Icon über dem Wort (nichts wird mehr abgeschnitten), Nebenaktionen des Regals im ⋯-Menü.
+- Sichtbarer Fokusrahmen für die Bedienung mit der Tastatur.
+
 ## [0.5.2] – 2026-11-11
 
 ### Behoben
@@ -138,6 +152,7 @@ Erste Version.
   Zwei-Faktor-Code, vier Designs, Name und Logo, nächtliche Datensicherung, Updates übers Paket-Zentrum,
   Änderungsprotokoll mit CSV-Export, Port änderbar, Testmail über eigenen SMTP-Server.
 
+[0.6.0]: https://github.com/rinkelzz/ordner-regal/releases/tag/v0.6.0
 [0.5.2]: https://github.com/rinkelzz/ordner-regal/releases/tag/v0.5.2
 [0.5.1]: https://github.com/rinkelzz/ordner-regal/releases/tag/v0.5.1
 [0.5.0]: https://github.com/rinkelzz/ordner-regal/releases/tag/v0.5.0

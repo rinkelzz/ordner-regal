@@ -2,8 +2,15 @@
 // Ordner-Regal: Regalansicht, geöffneter Ordner, Datei-Auswahl, Suche, Freigaben-Verwaltung.
 const R = { shelves: [], shelfId: null, shelf: null, binder: null, tabId: null, docId: null, tags: [], tagFilter: null,
             canCreate: false, hasShares: true, blob: null };
-const COLORS = ["#c53030", "#dd6b20", "#d69e2e", "#2f855a", "#2c7a7b", "#2b6cb0", "#2c5282", "#6b46c1", "#b83280", "#4a5568", "#1a202c", "#975a16"];
-const TAB_COLORS = ["", "#e53e3e", "#dd6b20", "#ecc94b", "#38a169", "#3182ce", "#805ad5", "#d53f8c", "#718096"];
+// Ordnerfarben wie echte Pappordner – etwas matter. Ältere, kräftige Werte werden beim Anzeigen umgesetzt.
+const COLORS = ["#a8443c", "#c2703a", "#c9a046", "#3f7a5a", "#3a7473", "#3f6a9a", "#34507a", "#6a5594", "#a04c78", "#575f6b", "#2a2d33", "#8a5f2c"];
+const TAB_COLORS = ["", "#b9534b", "#c2703a", "#cfa94c", "#4d8a63", "#4677a8", "#7563a3", "#a85580", "#727b88"];
+const OLD_COLORS = { "#c53030": "#a8443c", "#dd6b20": "#c2703a", "#d69e2e": "#c9a046", "#2f855a": "#3f7a5a", "#2c7a7b": "#3a7473",
+  "#2b6cb0": "#3f6a9a", "#2c5282": "#34507a", "#6b46c1": "#6a5594", "#b83280": "#a04c78", "#4a5568": "#575f6b", "#1a202c": "#2a2d33",
+  "#975a16": "#8a5f2c", "#e53e3e": "#b9534b", "#ecc94b": "#cfa94c", "#38a169": "#4d8a63", "#3182ce": "#4677a8", "#805ad5": "#7563a3",
+  "#d53f8c": "#a85580", "#718096": "#727b88", "#a0aec0": "#a3a9b2" };
+function binderColor(c) { return OLD_COLORS[(c || "").toLowerCase()] || c; }
+window.binderColor = binderColor;
 const fmtBytes = (b) => b >= 1048576 ? (b / 1048576).toFixed(1).replace(".", ",") + " MB" : b >= 1024 ? Math.round(b / 1024) + " KB" : b + " B";
 
 // ---------- Ziehen & Ablegen ----------
@@ -89,7 +96,7 @@ function busy(card, fn) {
 }
 function swatchHtml(list, current, key) {
   return `<div class="swatches" data-sw="${key}">${list.map(c => `<button type="button" data-c="${c}" title="${c || "ohne"}"
-    class="${c === current ? "on" : ""}" style="background:${c || "transparent"};${c ? "" : "border-color:var(--line)"}">${c ? "" : "–"}</button>`).join("")}</div>`;
+    class="${c === binderColor(current) ? "on" : ""}" style="background:${c || "transparent"};${c ? "" : "border-color:var(--line)"}">${c ? "" : "–"}</button>`).join("")}</div>`;
 }
 function bindSwatches(card, key) {
   const box = card.querySelector(`[data-sw="${key}"]`);
@@ -125,10 +132,11 @@ async function loadShelves() {
 function renderShelfList() {
   const activeShelf = R.binder ? R.binder.shelf.id : R.shelfId;
   $("shelfList").innerHTML = R.shelves.length ? R.shelves.map(s => `<button class="shelfItem ${s.id === activeShelf ? "on" : ""}" data-sid="${s.id}">
-      ${esc(s.name)} <span>${s.binders} Ordner${s.right === "read" ? " · 👁" : ""}</span></button>`).join("")
+      ${esc(s.name)} <span>${s.binders} Ordner${s.right === "read" ? " · nur lesen" : ""}</span></button>`).join("")
     : '<p class="muted small" style="margin:4px 9px">Noch kein Regal.</p>';
   $$("#shelfList [data-sid]").forEach(b => b.onclick = () => openShelf(Number(b.dataset.sid)));
   $("shelfNew").classList.toggle("hidden", !R.canCreate);
+  $("dueCard").classList.toggle("hidden", !!R.binder);  // im geöffneten Ordner lenkt die Fristen-Liste nur ab
 }
 async function loadTags() {
   R.tags = await api("tags");
@@ -141,10 +149,10 @@ async function loadTags() {
 function renderNoShelf() {
   R.shelf = null; R.binder = null;
   $("regalMain").innerHTML = `<section class="card empty">
-    <div style="font-size:42px">🗄️</div><h2>Noch kein Regal</h2>
+    <i data-ic="regal" class="bigic"></i><h2>Noch kein Regal</h2>
     ${isAdmin() ? `<p>${R.hasShares ? "Lege dein erstes Regal an – z. B. „Privat“ oder „Praxis“." :
       "Schalte zuerst unter <b>Verwaltung → Freigaben</b> die freigegebenen Ordner ein, aus denen Dokumente ins Regal dürfen."}</p>
-      <div class="row" style="justify-content:center">${R.hasShares ? '<button class="primary" data-new>＋ Regal anlegen</button>' : '<button class="primary" data-sh>Zu den Freigaben</button>'}</div>`
+      <div class="row" style="justify-content:center">${R.hasShares ? '<button class="primary" data-new><i data-ic="plus"></i>Regal anlegen</button>' : '<button class="primary" data-sh>Zu den Freigaben</button>'}</div>`
       : "<p>Für dich ist noch kein Regal freigegeben. Bitte beim Administrator melden.</p>"}</section>`;
   const n = $("regalMain").querySelector("[data-new]"); if (n) n.onclick = newShelf;
   const sh = $("regalMain").querySelector("[data-sh]"); if (sh) sh.onclick = () => { store.set("asec", "freigaben"); showTab("admin"); };
@@ -164,31 +172,38 @@ function dueDot(iso) {
 }
 function spineHtml(x, edit) {
   const n = x.docs + (x.hidden ? ` (+${x.hidden})` : "");
-  return `<button class="spine w${x.width}" data-bid="${x.id}" style="background:${esc(x.color)}"
+  return `<button class="spine w${x.width}" data-bid="${x.id}" style="background:${esc(binderColor(x.color))}"
      title="${esc(x.title)} – ${x.docs} Dokumente${x.hidden ? `, ${x.hidden} ohne Berechtigung ausgeblendet` : ""}${x.missing ? `, ${x.missing} Datei(en) fehlen` : ""}">
-     <span class="lb"><span>${esc(x.title)}</span></span><span class="ring"></span><span class="n">${x.width > 1 ? n + " Dok." : x.docs}</span>
+     <span class="lb"><span>${esc(x.title)}</span></span><span class="ring"></span><span class="n">${x.docs || x.hidden ? n : "leer"}</span>
      ${x.missing ? '<span class="dot"></span>' : ""}${dueDot(x.next_due)}</button>`;
 }
+// Handy: ⋯-Menü schließt bei jedem Klick außerhalb
+document.addEventListener("click", e => { if (!e.target.closest("[data-more]")) $$(".actmore.open").forEach(x => x.classList.remove("open")); });
 function renderShelf() {
   const s = R.shelf, edit = s.right === "edit";
   $("regalMain").innerHTML = `
     <div class="rtitle"><h2>Regal „${esc(s.name)}“ ${edit ? "" : '<span class="tag">nur ansehen</span>'}</h2>
-      <div class="row">${isAdmin() ? '<button data-acc title="Wer darf dieses Regal sehen oder bearbeiten?">👥 Rechte</button>' : ""}
-        ${edit ? '<button data-ren>Umbenennen</button><button data-board>＋ Fach</button><button data-import title="Einen NAS-Ordner mit Unterordnern als Regal-Ordner übernehmen">📂 Aus NAS-Ordner</button><button class="primary" data-binder>＋ Ordner</button>' : ""}
-        ${isAdmin() ? '<button class="danger" data-del title="Regal löschen">🗑</button>' : ""}</div></div>
+      <div class="row acts">${(isAdmin() || edit) ? `<div class="actmore">
+          ${isAdmin() ? '<button data-acc title="Wer darf dieses Regal sehen oder bearbeiten?"><i data-ic="users"></i>Rechte</button>' : ""}
+          ${edit ? '<button data-ren>Umbenennen</button><button data-board><i data-ic="plus"></i>Fach</button><button data-import title="Einen NAS-Ordner mit Unterordnern als Regal-Ordner übernehmen"><i data-ic="folderIn"></i>Aus NAS-Ordner</button>' : ""}
+          ${isAdmin() ? '<button class="danger iconbtn" data-del title="Regal löschen"><i data-ic="trash"></i><span class="mlabel">Regal löschen</span></button>' : ""}</div>
+        <button class="iconbtn morebtn" data-more title="Weitere Aktionen" aria-label="Weitere Aktionen"><i data-ic="more"></i></button>` : ""}
+        ${edit ? '<button class="primary" data-binder><i data-ic="plus"></i>Ordner</button>' : ""}</div></div>
     <div class="shelf">${s.boards.map(b => `<div class="board" data-board-id="${b.id}">
-        <span class="blabel">${esc(b.name || "Fach")}${edit ? ` <button data-bren="${b.id}" title="Fach umbenennen">✎</button>${b.binders.length ? "" : `<button data-bdel="${b.id}" title="Leeres Fach entfernen">✕</button>`}` : ""}</span>
-        ${b.binders.map(x => spineHtml(x, edit)).join("") || `<span class="bempty">${edit ? "Leeres Fach – Ordner hierher ziehen oder „＋ Ordner“" : "leer"}</span>`}
+        <span class="blabel">${esc(b.name || "Fach")}${edit ? ` <button data-bren="${b.id}" title="Fach umbenennen"><i data-ic="pencil"></i></button>${b.binders.length ? "" : `<button data-bdel="${b.id}" title="Leeres Fach entfernen"><i data-ic="x"></i></button>`}` : ""}</span>
+        ${b.binders.map(x => spineHtml(x, edit)).join("") || `<span class="bempty">${edit ? "Leeres Fach – Ordner hierher ziehen oder „Ordner“ anlegen" : "leer"}</span>`}
         ${b === s.boards[s.boards.length - 1] ? `<button class="tray" data-tray title="Zum Eingang"><span class="paper"></span><span class="paper"></span><b>Eingang · <span class="trayCount">${window.E && E.count ? E.count + " neu" : "…"}</span></b></button>` : ""}
       </div>`).join("")}<div class="shelfEnd"></div></div>
-    <p class="shelfHint">${edit ? "Ordner per Ziehen umstellen (auch in ein anderes Fach) · " : ""}Klick öffnet den Ordner ·
-      Zahl = Dokumente, (+n) = ohne Berechtigung in DSM ausgeblendet · oranger Punkt = Frist in den nächsten 30 Tagen (rot: überfällig) · roter Punkt rechts = Datei fehlt · Die Dateien bleiben in der File Station, das Regal verweist nur darauf.</p>`;
+    <p class="shelfHint" title="Die Dateien bleiben in der File Station – das Regal verweist nur darauf.">
+      <span><i class="lg lg-due"></i>Frist in 30 Tagen</span><span><i class="lg lg-over"></i>überfällig</span><span><i class="lg lg-miss"></i>Datei fehlt</span>
+      <span>Zahl = Dokumente${s.boards.some(b => b.binders.some(x => x.hidden)) ? ", (+n) ohne DSM-Recht" : ""}</span>${edit ? "<span>Ordner zum Umstellen ziehen</span>" : ""}</p>`;
   const m = $("regalMain");
   $$(".spine", m).forEach(el => el.onclick = () => { if (!justDragged()) openBinder(Number(el.dataset.bid)); });
   const tray = m.querySelector("[data-tray]"); if (tray) tray.onclick = () => showTab("eingang");
   if (window.inboxCount) inboxCount();
   const on = (sel, fn) => { const el = m.querySelector(sel); if (el) el.onclick = fn; };
   on("[data-binder]", () => binderForm(null));
+  on("[data-more]", e => { e.stopPropagation(); m.querySelector(".actmore").classList.toggle("open"); });
   on("[data-import]", () => importFolder(null));
   on("[data-board]", async () => { const name = prompt("Name des neuen Fachs:", "Fach " + (s.boards.length + 1)); if (name === null) return;
     R.shelf = await api(`shelves/${s.id}/boards`, { method: "POST", body: { name } }); renderShelf(); });
@@ -234,10 +249,10 @@ function bindShelfDnD(m) {
 }
 
 async function newShelf() {
-  const card = sheet(`<div class="toolbar"><h2>Neues Regal</h2><button data-x>✕</button></div>
+  const card = sheet(`<div class="toolbar"><h2>Neues Regal</h2><button data-x class="iconbtn" title="Schließen"><i data-ic="x"></i></button></div>
     <div class="formgrid"><label class="span2">Name <input data-k="name" maxlength="80" placeholder="z. B. Privat, Praxis, Haus &amp; Grundstück"></label>
     <label class="inline span2"><input type="checkbox" data-k="all_read"> alle Benutzer dürfen hineinsehen</label></div>
-    <p class="muted small" style="margin:0">Das Regal bekommt zwei Fächer. Wer es sehen oder bearbeiten darf, stellst du danach unter „👥 Rechte“ ein.</p>
+    <p class="muted small" style="margin:0">Das Regal bekommt zwei Fächer. Wer es sehen oder bearbeiten darf, stellst du danach unter „Rechte“ ein.</p>
     <div class="row"><button class="primary" data-save>Anlegen</button><button data-x>Abbrechen</button></div><div class="err" data-err></div>`, "narrow");
   card.querySelector("[data-k=name]").focus();
   card.querySelector("[data-save]").onclick = busy(card, async () => {
@@ -249,7 +264,7 @@ $("shelfNew").onclick = newShelf;
 
 async function accessForm(shelfId) {
   const a = await api(`shelves/${shelfId}/access`);
-  const card = sheet(`<div class="toolbar"><h2>Rechte am Regal</h2><button data-x>✕</button></div>
+  const card = sheet(`<div class="toolbar"><h2>Rechte am Regal</h2><button data-x class="iconbtn" title="Schließen"><i data-ic="x"></i></button></div>
     <label class="inline"><input type="checkbox" data-all ${a.all_read ? "checked" : ""}> alle Benutzer dürfen hineinsehen</label>
     <div class="scroll"><table><thead><tr><th>Benutzer</th><th>Recht</th></tr></thead><tbody>${a.users.map(u => `<tr><td>${esc(u.display_name)} <span class="muted small">${esc(u.username)}</span></td>
       <td>${u.is_admin ? '<span class="tag boss">Vollzugriff</span>' : `<select data-uid="${u.id}">
@@ -268,7 +283,7 @@ async function accessForm(shelfId) {
 function binderForm(x) {
   const s = R.shelf || { boards: [] };
   const boards = x ? null : s.boards;
-  const card = sheet(`<div class="toolbar"><h2>${x ? "Ordner bearbeiten" : "Neuer Ordner"}</h2><button data-x>✕</button></div>
+  const card = sheet(`<div class="toolbar"><h2>${x ? "Ordner bearbeiten" : "Neuer Ordner"}</h2><button data-x class="iconbtn" title="Schließen"><i data-ic="x"></i></button></div>
     <div class="formgrid">
       <label class="span2">Rückenschild <input data-k="title" maxlength="60" value="${esc(x ? x.title : "")}" placeholder="z. B. Versicherungen, Steuer 2025"></label>
       ${boards ? `<label>Fach <select data-k="board">${boards.map(b => `<option value="${b.id}">${esc(b.name || "Fach")}</option>`).join("")}</select></label>` : ""}
@@ -334,21 +349,21 @@ function renderBinder() {
   const b = R.binder, edit = b.right === "edit", t = currentTab();
   if (!t.docs.some(d => d.id === R.docId)) R.docId = t.docs.length ? t.docs[0].id : null;
   $("regalMain").innerHTML = `
-    <div class="rtitle"><h2><span class="ico" style="background:${esc(b.color)};width:14px;height:22px"></span>${esc(b.title)}</h2>
-      <div class="row"><button data-back>← zum Regal</button>${edit ? '<button data-edit>Ordner bearbeiten</button><button class="primary" data-file>＋ Dokumente ablegen</button>' : ""}</div></div>
+    <div class="rtitle"><h2 class="etikett" style="--c:${esc(binderColor(b.color))}"><span>${esc(b.title)}</span></h2>
+      <div class="row"><button data-back><i data-ic="back"></i>Zum Regal</button>${edit ? '<button data-edit>Ordner bearbeiten</button><button class="primary" data-file><i data-ic="plus"></i>Dokumente ablegen</button>' : ""}</div></div>
     <div class="binder">
-      <div class="btabs">${b.tabs.map(x => `<button class="btab ${x.id === t.id ? "on" : ""}" data-tab="${x.id}" style="--tc:${esc(x.color || "#a0aec0")}">
+      <div class="btabs">${b.tabs.map(x => `<button class="btab ${x.id === t.id ? "on" : ""}" data-tab="${x.id}" style="--tc:${esc(binderColor(x.color || "#a0aec0"))}">
           <span>${esc(x.name)}</span><i>${x.docs.length}${x.hidden ? "+" + x.hidden : ""}</i></button>`).join("")}
-        ${edit ? '<button class="linkbtn" data-newtab style="text-align:left;margin-left:12px">＋ Register</button>' : ""}</div>
+        ${edit ? '<button class="linkbtn" data-newtab style="text-align:left;margin-left:12px"><i data-ic="plus"></i>Register</button>' : ""}</div>
       <div class="blist">
         <div class="crumb"><a data-shelf>Regal ${esc(b.shelf.name)}</a> › <a data-back2>${esc(b.title)}</a> › <b>${esc(t.name)}</b>
           ${edit ? `<button class="mini" data-tedit style="margin-left:6px">Register bearbeiten</button>` : ""}</div>
         ${b.notes ? `<p class="bnote">${esc(b.notes)}</p>` : ""}
-        ${!b.source && b.target && edit ? `<div class="srcinfo">📁 Zielordner <b>${esc(targetText(b.target))}</b>
-          <button class="mini" data-readtarget title="Unterordner werden Register, Dateien werden Dokumente – verknüpft">📂 Inhalt einlesen</button></div>` : ""}
-        ${b.source ? `<div class="srcinfo">📂 Verknüpft mit <b>/${esc(b.source.share)}${b.source.path ? "/" + esc(b.source.path) : ""}</b>
+        ${!b.source && b.target && edit ? `<div class="srcinfo"><i data-ic="folder"></i>Zielordner <b>${esc(targetText(b.target))}</b>
+          <button class="mini" data-readtarget title="Unterordner werden Register, Dateien werden Dokumente – verknüpft"><i data-ic="folderIn"></i>Inhalt einlesen</button></div>` : ""}
+        ${b.source ? `<div class="srcinfo"><i data-ic="folderIn"></i>Verknüpft mit <b>/${esc(b.source.share)}${b.source.path ? "/" + esc(b.source.path) : ""}</b>
           <span class="muted">· ${b.source.sync ? "Abgleich an" : "Abgleich aus"}${b.source.synced_at ? " · zuletzt " + fmtDT(b.source.synced_at) : ""}</span>
-          ${edit ? `<span class="row"><button class="mini" data-sync>↻ Jetzt abgleichen</button>
+          ${edit ? `<span class="row"><button class="mini" data-sync><i data-ic="refresh"></i>Jetzt abgleichen</button>
             <button class="mini" data-synctoggle>${b.source.sync ? "Abgleich aus" : "Abgleich an"}</button>
             <button class="mini" data-unlink title="Dokumente bleiben im Ordner">Verknüpfung lösen</button></span>` : ""}</div>` : ""}
         ${t.docs.length ? `<div class="scroll"><table class="docs"><thead><tr><th>Dokument</th><th>Datum</th><th>Schlagworte</th></tr></thead><tbody>${t.docs.map(d => `
@@ -356,9 +371,9 @@ function renderBinder() {
             <td><div style="display:flex">${icoFor(d.mime, d.filename)}<div><b>${esc(d.title)}</b>${d.missing ? ' <span class="tag warn" title="Datei verschoben oder gelöscht">fehlt</span>' : ""}
               <div class="dpath">${esc(d.share)}/${esc(d.path)}</div></div></div></td>
             <td class="nowrap">${deDate(d.doc_date) || '<span class="muted">–</span>'}${d.next_deadline && daysUntil(d.next_deadline.due_on) <= 30
-              ? `<br><span class="duechip ${daysUntil(d.next_deadline.due_on) < 0 ? "over" : ""}" title="${esc(d.next_deadline.title)}">⏰ ${deDate(d.next_deadline.due_on)}</span>` : ""}</td>
+              ? `<br><span class="duechip ${daysUntil(d.next_deadline.due_on) < 0 ? "over" : ""}" title="${esc(d.next_deadline.title)}">Frist ${deDate(d.next_deadline.due_on)}</span>` : ""}</td>
             <td>${d.tags.map(x => `<span class="dtag">${esc(x.name)}</span>`).join("")}</td></tr>`).join("")}</tbody></table></div>`
-          : `<div class="empty">${edit ? "Noch leer. Mit <b>＋ Dokumente ablegen</b> Dateien aus deinen Freigaben hineinlegen." : "Keine Dokumente in diesem Register."}</div>`}
+          : `<div class="empty">${edit ? "Noch leer. Mit <b>Dokumente ablegen</b> Dateien aus deinen Freigaben hineinlegen." : "Keine Dokumente in diesem Register."}</div>`}
         ${t.hidden ? `<p class="muted small">${t.hidden} weitere Dokument(e) liegen in Freigaben, die du in DSM nicht lesen darfst.</p>` : ""}
       </div>
       <div class="bprev" id="bprev"></div>
@@ -398,7 +413,7 @@ function bindDocDnD(m) {
   $$("tr[data-doc]", m).forEach(tr => {
     let keep = false;
     pointerDrag(tr, {
-      ghost: () => { const g = document.createElement("div"); g.className = "dragchip"; g.textContent = "📄 " + tr.querySelector("b").textContent; return g; },
+      ghost: () => { const g = document.createElement("div"); g.className = "dragchip"; g.textContent = tr.querySelector("b").textContent; return g; },
       start: () => { keep = false; },
       move: (x, y, t) => { const tab = t && t.closest(".btab[data-tab]"); $$(".btab", m).forEach(b => b.classList.toggle("drop", b === tab)); },
       drop: async (x, y, t) => {
@@ -418,13 +433,13 @@ document.addEventListener("keydown", (e) => { if (e.key === "Control" || e.key =
 document.addEventListener("keyup", (e) => { if (e.key === "Control" || e.key === "Alt") dragMods.copy = false; });
 
 function tabForm(t) {
-  const card = sheet(`<div class="toolbar"><h2>${t ? "Register bearbeiten" : "Neues Register"}</h2><button data-x>✕</button></div>
+  const card = sheet(`<div class="toolbar"><h2>${t ? "Register bearbeiten" : "Neues Register"}</h2><button data-x class="iconbtn" title="Schließen"><i data-ic="x"></i></button></div>
     <div class="formgrid"><label class="span2">Name <input data-k="name" maxlength="40" value="${esc(t ? t.name : "")}"></label>
       <label class="span2">Farbe ${swatchHtml(TAB_COLORS, t ? t.color : "", "t")}</label>
       <label class="span2">Eigener Zielordner (optional) <span class="row"><input data-k="target" readonly style="flex:1"
         placeholder="${esc(R.binder.target ? "wie der Ordner: " + targetText(R.binder.target) : "wie der Ordner")}" value="${esc(t && t.target ? targetText(t.target) : "")}"><button type="button" data-pick>Wählen …</button></span></label></div>
     <div class="row"><button class="primary" data-save>Speichern</button><button data-x>Abbrechen</button>
-      ${t ? '<button data-up>↑</button><button data-down>↓</button><button class="danger" data-del style="margin-left:auto">Löschen</button>' : ""}</div>
+      ${t ? '<button data-up class="iconbtn" title="nach oben"><i data-ic="up"></i></button><button data-down class="iconbtn" title="nach unten"><i data-ic="down"></i></button><button class="danger" data-del style="margin-left:auto">Löschen</button>' : ""}</div>
     <div class="err" data-err></div>`, "narrow");
   card.querySelector("[data-k=name]").focus();
   const color = bindSwatches(card, "t");
@@ -489,7 +504,7 @@ async function showDoc() {
     <dl class="meta"><dt>Titel</dt><dd><b>${esc(d.title)}</b></dd><dt>Datum</dt><dd>${deDate(d.doc_date) || "–"}</dd>
       <dt>Datei</dt><dd>${esc(d.filename)}${d.missing ? ' <span class="tag warn">fehlt</span>' : ""}</dd><dt>Freigabe</dt><dd>/${esc(d.share)}/${esc(d.path.split("/").slice(0, -1).join("/"))}</dd>
       <dt>Größe</dt><dd>${fmtBytes(d.size)}</dd>
-      <dt>Volltext</dt><dd>${d.text_status === "ok" ? "✔ durchsuchbar" : d.text_status === "empty"
+      <dt>Volltext</dt><dd>${d.text_status === "ok" ? "durchsuchbar" : d.text_status === "empty"
         ? '<span class="tag warn" title="PDF ohne Textebene">kein Text</span> <span class="muted small">Bild-Scan – nur über Titel und Schlagworte auffindbar</span>'
         : d.text_status === null ? '<span class="muted">wird gelesen …</span>' : '<span class="muted">' + ({ unsupported: "Dateiart ohne Volltext", toolarge: "zu groß", error: "nicht lesbar" }[d.text_status] || "–") + "</span>"}</dd>
       ${d.tags.length ? `<dt>Schlagworte</dt><dd>${d.tags.map(x => `<span class="dtag">${esc(x.name)}</span>`).join("")}</dd>` : ""}
@@ -524,7 +539,7 @@ function tagInputHtml(tags) {
 }
 const splitTags = (s) => s.split(",").map(x => x.trim()).filter(Boolean);
 function docForm(d) {
-  const card = sheet(`<div class="toolbar"><h2>Dokument bearbeiten</h2><button data-x>✕</button></div>
+  const card = sheet(`<div class="toolbar"><h2>Dokument bearbeiten</h2><button data-x class="iconbtn" title="Schließen"><i data-ic="x"></i></button></div>
     <div class="formgrid"><label class="span2">Titel <input data-k="title" maxlength="200" value="${esc(d.title)}"></label>
       <label>Datum <input data-k="date" type="date" value="${esc(d.doc_date || "")}"></label><label>Schlagworte ${tagInputHtml(d.tags.map(t => t.name))}</label>
       <label class="span2">Notiz <textarea data-k="notes" rows="3" maxlength="5000">${esc(d.notes)}</textarea></label></div>
@@ -538,7 +553,7 @@ function docForm(d) {
 }
 
 async function moveForm(d) {
-  const card = sheet(`<div class="toolbar"><h2>Verschieben oder zusätzlich ablegen</h2><button data-x>✕</button></div>
+  const card = sheet(`<div class="toolbar"><h2>Verschieben oder zusätzlich ablegen</h2><button data-x class="iconbtn" title="Schließen"><i data-ic="x"></i></button></div>
     <div class="formgrid"><label>Regal <select data-k="shelf">${R.shelves.filter(s => s.right === "edit").map(s => `<option value="${s.id}">${esc(s.name)}</option>`).join("")}</select></label>
       <label>Ordner <select data-k="binder"></select></label><label class="span2">Register <select data-k="tab"></select></label>
       <label class="inline span2"><input type="checkbox" data-k="keep"> zusätzlich ablegen (bleibt auch hier liegen)</label></div>
@@ -567,7 +582,7 @@ async function moveForm(d) {
 async function filePicker(tabId) {
   const my = await api("shares");
   if (!my.length) {
-    sheet(`<div class="toolbar"><h2>Dokumente ablegen</h2><button data-x>✕</button></div>
+    sheet(`<div class="toolbar"><h2>Dokumente ablegen</h2><button data-x class="iconbtn" title="Schließen"><i data-ic="x"></i></button></div>
       <p>Du hast noch keinen Zugriff auf freigegebene Ordner im Regal.</p>
       <p class="muted small">${isAdmin() ? "Unter <b>Verwaltung → Freigaben</b> die Ordner einschalten, aus denen Dokumente ins Regal dürfen." :
         "Ein Administrator muss die Freigabe im Regal einschalten – und du brauchst in DSM Leserechte darauf."}</p>
@@ -577,7 +592,7 @@ async function filePicker(tabId) {
   const last = store.get("pick") ? JSON.parse(store.get("pick")) : {};
   const st = { share: my.some(s => s.name === last.share) ? last.share : my[0].name, path: my.some(s => s.name === last.share) ? (last.path || "") : "", chosen: new Map(), filter: "" };
   const t = currentTab();
-  const card = sheet(`<div class="toolbar"><h2>Dokumente ablegen in „${esc(R.binder.title)} › ${esc(t.name)}“</h2><button data-x>✕</button></div>
+  const card = sheet(`<div class="toolbar"><h2>Dokumente ablegen in „${esc(R.binder.title)} › ${esc(t.name)}“</h2><button data-x class="iconbtn" title="Schließen"><i data-ic="x"></i></button></div>
     <div class="picker">
       <div class="row"><label>Freigabe <select data-share>${my.map(s => `<option>${esc(s.name)}</option>`).join("")}</select></label>
         <label style="flex:1">Filtern <input data-filter type="search" placeholder="Dateiname …"></label></div>
@@ -601,8 +616,8 @@ async function filePicker(tabId) {
     $$("[data-p]", q("[data-crumb]")).forEach(a => a.onclick = () => { st.path = a.dataset.p; load(); });
     const f = st.filter.toLowerCase();
     const dirs = r.dirs.filter(d => !f || d.name.toLowerCase().includes(f)), files = r.files.filter(x => !f || x.name.toLowerCase().includes(f));
-    q("[data-list]").innerHTML = (st.path ? `<div class="frow dir" data-dir="${esc(parts.slice(0, -1).join("/"))}">⬆️ <span class="fname">eine Ebene höher</span></div>` : "") +
-      dirs.map(d => `<div class="frow dir" data-dir="${esc(d.path)}">📁 <span class="fname">${esc(d.name)}</span></div>`).join("") +
+    q("[data-list]").innerHTML = (st.path ? `<div class="frow dir" data-dir="${esc(parts.slice(0, -1).join("/"))}"><i data-ic="up"></i><span class="fname">eine Ebene höher</span></div>` : "") +
+      dirs.map(d => `<div class="frow dir" data-dir="${esc(d.path)}"><i data-ic="folder"></i><span class="fname">${esc(d.name)}</span></div>`).join("") +
       files.map(x => `<label class="frow"><input type="checkbox" data-file="${esc(x.path)}" ${st.chosen.has(st.share + "/" + x.path) ? "checked" : ""}>
         ${icoFor(x.mime, x.name)}<span class="fname">${esc(x.name)}${x.doc_id ? ' <span class="tag" title="liegt schon im Regal">im Regal</span>' : ""}</span>
         <span class="fsize">${fmtBytes(x.size)} · ${new Date(x.mtime * 1000).toLocaleDateString("de-DE")}</span>
@@ -631,7 +646,7 @@ async function filePicker(tabId) {
 function peek(share, path, mime) {
   const box = document.createElement("div");
   box.className = "sheet"; box.style.zIndex = 60;
-  box.innerHTML = `<div class="card wide"><div class="toolbar"><h2>${esc(path.split("/").pop())}</h2><button data-x>✕</button></div><div class="pview" style="height:70vh"></div></div>`;
+  box.innerHTML = `<div class="card wide"><div class="toolbar"><h2>${esc(path.split("/").pop())}</h2><button data-x class="iconbtn" title="Schließen"><i data-ic="x"></i></button></div><div class="pview" style="height:70vh"></div></div>`;
   document.body.appendChild(box);
   const close = () => box.remove();
   box.querySelector("[data-x]").onclick = close; box.addEventListener("mousedown", (e) => { if (e.target === box) close(); });
@@ -673,7 +688,7 @@ function hitHtml(d) {
 }
 function inHitHtml(x) {
   return `<button class="hit" data-hin="${esc(x.share)}/${esc(x.path)}">${icoFor(x.mime, x.name)}<b>${esc(x.name)}</b>
-    <small>📥 Eingang „${esc(x.source)}“ – noch nicht einsortiert</small>${x.snippet ? `<span class="snip">${markSnip(x.snippet)}</span>` : ""}</button>`;
+    <small>Eingang „${esc(x.source)}“ – noch nicht einsortiert</small>${x.snippet ? `<span class="snip">${markSnip(x.snippet)}</span>` : ""}</button>`;
 }
 function bindHits(root) {
   $$("[data-hb]", root).forEach(b => b.onclick = () => {
@@ -696,9 +711,9 @@ async function showSearchPage(q, opts = {}) {
   $("regalMain").innerHTML = `<div class="rtitle"><h2>Suche „${esc(q)}“ <span class="muted small" style="font-weight:400">${r.total} Dokument${r.total === 1 ? "" : "e"}</span></h2>
       <div class="row"><select data-shelf><option value="">alle Regale</option>${R.shelves.map(s => `<option value="${s.id}">${esc(s.name)}</option>`).join("")}</select>
         <select data-tagf><option value="">alle Schlagworte</option>${R.tags.filter(t => t.docs).map(t => `<option value="${t.id}">${esc(t.name)}</option>`).join("")}</select>
-        <button data-close>✕ Schließen</button></div></div>
+        <button data-close><i data-ic="x"></i>Schließen</button></div></div>
     <section class="card sres sresPage">${r.results.map(hitHtml).join("") || '<p class="muted">Keine Dokumente gefunden.</p>'}</section>
-    ${r.inbox.length ? `<h3 style="margin:6px 0 0">📥 Im Eingang (noch nicht einsortiert)</h3><section class="card sres sresPage">${r.inbox.map(inHitHtml).join("")}</section>` : ""}
+    ${r.inbox.length ? `<h3 style="margin:6px 0 0">Im Eingang (noch nicht einsortiert)</h3><section class="card sres sresPage">${r.inbox.map(inHitHtml).join("")}</section>` : ""}
     <p class="muted small" style="margin:0">Gesucht wird in Titel, Dateiname, Notiz, Schlagworten und im Text von PDF-, Office- und Textdateien.
       PDFs ohne Textebene (reine Bild-Scans) findet die Suche nur über Titel und Schlagworte.</p>`;
   const m = $("regalMain");
@@ -715,7 +730,7 @@ async function showTagResults(tagId) {
   const tag = R.tags.find(t => t.id === tagId);
   const r = await api(`search?tag=${tagId}&limit=200`);
   R.binder = null;
-  $("regalMain").innerHTML = `<div class="rtitle"><h2>Schlagwort „${esc(tag ? tag.name : "")}“</h2><button data-close>✕ Filter aufheben</button></div>
+  $("regalMain").innerHTML = `<div class="rtitle"><h2>Schlagwort „${esc(tag ? tag.name : "")}“</h2><button data-close><i data-ic="x"></i>Filter aufheben</button></div>
     <section class="card sres sresPage">${r.results.map(hitHtml).join("") || '<p class="muted">Keine Dokumente.</p>'}</section>`;
   $("regalMain").querySelector("[data-close]").onclick = () => showTagResults(tagId);
   bindHits($("regalMain"));
@@ -750,7 +765,7 @@ async function loadSharesAdmin(data) {
       <td class="num">${s.enabled ? fmtN(s.scan_files) + (s.scan_truncated ? "+" : "") : ""}</td>
       <td class="num">${s.enabled && s.scan_unfiled != null ? `<b>${fmtN(s.scan_unfiled)}</b>` : ""}</td>
       <td class="num">${fmtN(s.files)}</td>
-      <td>${s.enabled && s.scan_unfiled ? `<button class="mini" data-imp="${esc(s.name)}" title="Einen Ordner daraus ins Regal übernehmen">📂 Übernehmen …</button>` : ""}</td></tr>`).join("") + "</tbody>"
+      <td>${s.enabled && s.scan_unfiled ? `<button class="mini" data-imp="${esc(s.name)}" title="Einen Ordner daraus ins Regal übernehmen"><i data-ic="folderIn"></i>Übernehmen …</button>` : ""}</td></tr>`).join("") + "</tbody>"
     : '<tbody><tr><td class="muted">Keine freigegebenen Ordner gefunden.</td></tr></tbody>';
   const sc = r.scan || {};
   const last = r.shares.map(s => s.scan_at).filter(Boolean).sort().pop();
@@ -800,7 +815,7 @@ async function importFolder(start) {
   const name = f.path ? f.path.split("/").pop() : f.share;
   let shelfId = R.shelf && editable.some(s => s.id === R.shelf.id) ? R.shelf.id : editable[0].id;
   let shelf = await api(`shelves/${shelfId}`);
-  const card = sheet(`<div class="toolbar"><h2>📂 „${esc(name)}“ übernehmen</h2><button data-x>✕</button></div>
+  const card = sheet(`<div class="toolbar"><h2>„${esc(name)}“ übernehmen</h2><button data-x class="iconbtn" title="Schließen"><i data-ic="x"></i></button></div>
     <p class="small" style="margin:0">Aus <b>/${esc(f.share)}${f.path ? "/" + esc(f.path) : ""}</b> wird ein Regal-Ordner: <b>Unterordner werden Register</b>,
       Dateien werden Dokumente (Dateien direkt im Ordner landen in „Allgemein“). Die Dateien bleiben, wo sie sind.</p>
     <div class="formgrid">
@@ -833,12 +848,12 @@ async function userSharesBox(id, el) {
   try {
     const r = await api(`users/${id}/shares`);
     if (r.mode === "dsm") {
-      el.innerHTML = `<p class="muted small" style="margin:0">📁 Freigaben kommen aus <b>DSM</b> (zuletzt übernommen ${fmtDT(r.dsm_synced_at)}):
+      el.innerHTML = `<p class="muted small" style="margin:0">Freigaben kommen aus <b>DSM</b> (zuletzt übernommen ${fmtDT(r.dsm_synced_at)}):
         ${r.shares.filter(s => s.read).map(s => esc(s.name) + (s.write ? "" : " (lesen)")).join(", ") || "keine der eingeschalteten"}.</p>`;
       return;
     }
-    if (r.mode === "admin") { el.innerHTML = '<p class="muted small" style="margin:0">📁 Vollzugriff mit eigenem Konto: alle eingeschalteten Freigaben.</p>'; return; }
-    if (!r.shares.length) { el.innerHTML = '<p class="muted small" style="margin:0">📁 Noch keine Freigaben im Regal eingeschaltet.</p>'; return; }
+    if (r.mode === "admin") { el.innerHTML = '<p class="muted small" style="margin:0">Vollzugriff mit eigenem Konto: alle eingeschalteten Freigaben.</p>'; return; }
+    if (!r.shares.length) { el.innerHTML = '<p class="muted small" style="margin:0">Noch keine Freigaben im Regal eingeschaltet.</p>'; return; }
     el.innerHTML = `<span class="small"><b>Freigaben</b> (eigenes Konto ohne DSM – hier festlegen):</span>
       <div class="row">${r.shares.map(s => `<label class="small">${esc(s.name)} <select data-us="${esc(s.name)}"><option value="">kein Zugriff</option>
         <option value="r" ${s.read && !s.write ? "selected" : ""}>lesen</option><option value="w" ${s.write ? "selected" : ""}>lesen &amp; schreiben</option></select></label>`).join("")}

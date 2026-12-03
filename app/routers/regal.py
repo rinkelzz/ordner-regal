@@ -202,7 +202,7 @@ def create_binder(data: BinderIn, user=Depends(current_user), conn: sqlite3.Conn
     need_shelf(conn, user, shelf_id, edit=True)
     sort = conn.execute("SELECT COALESCE(MAX(sort), -1) + 1 FROM binders WHERE board_id = ?", (data.board_id,)).fetchone()[0]
     xid = conn.execute("INSERT INTO binders(board_id, title, color, width, notes, sort, created_at) VALUES (?, ?, ?, ?, ?, ?, ?)",
-                       (data.board_id, data.title.strip(), check_color(data.color or "#2b6cb0"), data.width or 2,
+                       (data.board_id, data.title.strip(), check_color(data.color or "#3f6a9a"), data.width or 2,
                         (data.notes or "").strip(), sort, now_utc_str())).lastrowid
     if data.target_share:
         t_share, t_path = _target(conn, user, data.target_share, data.target_path)
@@ -289,7 +289,7 @@ def import_folder(data: ImportIn, user=Depends(current_user), conn: sqlite3.Conn
     sort = conn.execute("SELECT COALESCE(MAX(sort), -1) + 1 FROM binders WHERE board_id = ?", (data.board_id,)).fetchone()[0]
     xid = conn.execute("INSERT INTO binders(board_id, title, color, width, sort, created_at, source_share, source_path, source_sync, "
                        "source_user_id) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
-                       (data.board_id, title[:60], check_color(data.color or "#2b6cb0"), data.width or 2, sort, now_utc_str(),
+                       (data.board_id, title[:60], check_color(data.color or "#3f6a9a"), data.width or 2, sort, now_utc_str(),
                         share, rel, int(data.sync), user["id"])).lastrowid
     audit(conn, user["id"], "binder_created", f"binder:{xid}", f"{title} – übernommen aus {share}/{rel}")
     r = folderimport.sync(conn, xid, user)

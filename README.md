@@ -272,7 +272,7 @@ Die SPK baut `./synology/build_spk.sh` (lädt die Abhängigkeiten für Python 3.
 
 ## Lizenz
 
-[MIT](LICENSE) – frei nutzbar, auch kommerziell. Gefällt dir die App? [Spendier mir einen Kaffee ☕](https://buymeacoffee.com/lapalutschi)
+[MIT](LICENSE) – frei nutzbar, auch kommerziell. Die Icons stammen aus [Lucide](https://lucide.dev) (ISC-Lizenz) und sind ins Paket eingebaut. Gefällt dir die App? [Spendier mir einen Kaffee ☕](https://buymeacoffee.com/lapalutschi)
 
 ## English
 
@@ -295,6 +295,8 @@ The user interface is German.
   digest; deadline overview with badge, dots on binder spines.
 - 0.5: scan shared folders (file counts, files not yet on the shelf); import a NAS folder as a binder (sub-folders become
   tabs, files become documents) and keep it in sync nightly or on demand.
+- 0.6: calmer interface – one line-icon set (Lucide, bundled) instead of emoji, no all-caps labels, quieter colours and
+  matte binder colours, binder title shown as its spine label, overflow menu and icon tabs on phones.
 
 Install: download the `.spk` from [Releases](https://github.com/rinkelzz/ordner-regal/releases) →
 Package Center → Manual Install, then grant the system user `ordnerregal` access to your shared folders.

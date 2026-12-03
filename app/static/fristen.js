@@ -15,7 +15,7 @@ async function deadlineCount() {
   try {
     const r = await api("deadlines/summary");
     const n = r.overdue + r.week, b = $("dlBadge");
-    b.textContent = String(n); b.classList.toggle("hidden", !n); b.classList.toggle("warnb", !r.overdue);
+    b.textContent = String(n); b.classList.toggle("hidden", !n); b.classList.toggle("over", !!r.overdue);
     const box = $("dueList");
     if (box) {
       box.innerHTML = r.next.length ? r.next.map(d => `<button class="dueItem" data-dgo="${d.places[0] ? d.places[0].binder_id : ""}" data-ddoc="${d.document_id}">
@@ -38,13 +38,13 @@ async function fristenShow() {
   const groups = F.status === "done" ? [["Erledigt", items]] : [
     ["Überfällig", items.filter(d => d.days < 0)], ["Diese Woche", items.filter(d => d.days >= 0 && d.days <= 7)],
     ["Nächste 30 Tage", items.filter(d => d.days > 7 && d.days <= 30)], ["Später", items.filter(d => d.days > 30)]];
-  m.innerHTML = `<div class="rtitle"><h2>⏰ Fristen &amp; Wiedervorlage</h2><div class="row">
+  m.innerHTML = `<div class="rtitle"><h2>Fristen &amp; Wiedervorlage</h2><div class="row">
       <div class="seg"><button data-st="open" class="${F.status === "open" ? "on" : ""}">Offen</button><button data-st="done" class="${F.status === "done" ? "on" : ""}">Erledigt</button></div>
       <label class="inline small"><input type="checkbox" data-mine ${F.mine ? "checked" : ""}> nur meine</label></div></div>
     ${items.length ? groups.filter(g => g[1].length).map(([head, list]) => `<section class="card dlgroup"><h3>${esc(head)} <span class="muted">${list.length}</span></h3>
       ${list.map(rowHtml).join("")}</section>`).join("")
-      : `<section class="card empty"><div style="font-size:42px">⏰</div><h2>${F.status === "done" ? "Noch nichts erledigt" : "Keine offenen Fristen"}</h2>
-        <p class="muted">Fristen legst du direkt am Dokument an: Ordner öffnen → Dokument wählen → „＋ Frist“.</p></section>`}`;
+      : `<section class="card empty"><i data-ic="calendar" class="bigic"></i><h2>${F.status === "done" ? "Noch nichts erledigt" : "Keine offenen Fristen"}</h2>
+        <p class="muted">Fristen legst du direkt am Dokument an: Ordner öffnen → Dokument wählen → „Frist“.</p></section>`}`;
   $$("[data-st]", m).forEach(b => b.onclick = () => { F.status = b.dataset.st; fristenShow(); });
   m.querySelector("[data-mine]").onchange = (e) => { F.mine = e.target.checked; fristenShow(); };
   bindRows(m, fristenShow);
@@ -56,12 +56,12 @@ function rowHtml(d) {
   const rec = d.recipients.users.map(u => u.name).concat(d.recipients.emails);
   return `<div class="dlrow ${d.done_at ? "done" : ""}">
     <div class="dldate ${d.done_at ? "" : dueCls(d.days)}"><b>${deDate(d.due_on)}</b><small>${d.done_at ? "erledigt " + fmtDT(d.done_at) : dueText(d.days)}</small></div>
-    <div class="dlmain"><span><b>${esc(d.title)}</b>${d.repeat ? ` <span class="tag">🔁 ${esc(d.repeat_label)}</span>` : ""}</span>
-      <a data-dgo="${p ? p.binder_id : ""}" data-ddoc="${d.document_id}">📄 ${esc(d.doc_title)}</a>
-      <small class="muted">${p ? esc(p.shelf + " › " + p.binder + " › " + p.tab) : ""}${rec.length ? " · ✉️ " + esc(rec.join(", ")) : ""}</small>
+    <div class="dlmain"><span><b>${esc(d.title)}</b>${d.repeat ? ` <span class="tag"><i data-ic="repeat"></i>${esc(d.repeat_label)}</span>` : ""}</span>
+      <a data-dgo="${p ? p.binder_id : ""}" data-ddoc="${d.document_id}">${esc(d.doc_title)}</a>
+      <small class="muted">${p ? esc(p.shelf + " › " + p.binder + " › " + p.tab) : ""}${rec.length ? " · an " + esc(rec.join(", ")) : ""}</small>
       ${d.note ? `<small>${esc(d.note)}</small>` : ""}</div>
     <div class="row dlbtn">${d.can_edit ? (d.done_at ? `<button class="mini" data-reopen="${d.id}">Wieder öffnen</button>`
-      : `<button class="mini primary" data-done="${d.id}">✓ Erledigt</button><button class="mini" data-dedit="${d.id}">Bearbeiten</button>`) : ""}</div></div>`;
+      : `<button class="mini" data-done="${d.id}"><i data-ic="check"></i>Erledigt</button><button class="mini" data-dedit="${d.id}">Bearbeiten</button>`) : ""}</div></div>`;
 }
 function bindRows(root, reload, list) {
   $$("[data-dgo]", root).forEach(a => a.onclick = () => {
@@ -83,7 +83,7 @@ function bindRows(root, reload, list) {
   });
 }
 function toastMsg(text) {
-  const t = document.createElement("div"); t.className = "toast"; t.textContent = "✅ " + text;
+  const t = document.createElement("div"); t.className = "toast"; t.innerHTML = '<i data-ic="checkCircle"></i>'; const sp = document.createElement("span"); sp.textContent = text; t.appendChild(sp);
   document.body.appendChild(t); setTimeout(() => t.remove(), 5000);
 }
 function refreshShelfDots() { if (R.shelf && !R.binder && state.tab === "regal") openShelf(R.shelf.id); }
@@ -94,7 +94,7 @@ async function deadlineForm(docId, d, onSaved) {
   let cand = [];
   try { cand = await api(`docs/${docId}/recipient-candidates`); } catch (e) { /* egal */ }
   const chosen = new Set(d ? d.recipients.users.map(u => u.id) : cand.filter(c => c.me).map(c => c.id));
-  const card = sheet(`<div class="toolbar"><h2>${d ? "Frist bearbeiten" : "Neue Frist"}</h2><button data-x>✕</button></div>
+  const card = sheet(`<div class="toolbar"><h2>${d ? "Frist bearbeiten" : "Neue Frist"}</h2><button data-x class="iconbtn" title="Schließen"><i data-ic="x"></i></button></div>
     <div class="formgrid">
       <label>Art <select data-k="kind">${Object.entries(F.kinds).map(([k, v]) => `<option value="${k}">${esc(v)}</option>`).join("")}</select></label>
       <label>Eigener Name <input data-k="label" maxlength="80" placeholder="optional, z. B. „Kündigen bis“"></label>
@@ -141,10 +141,10 @@ async function docDeadlines(box, doc) {
   const open = list.filter(d => !d.done_at);
   const el = document.createElement("div");
   el.className = "frist";
-  el.innerHTML = `<div class="toolbar" style="margin:0 0 6px"><b>⏰ Fristen</b>${doc.can_edit ? '<button class="mini" data-new>＋ Frist</button>' : ""}</div>
-    ${open.length ? open.map(d => `<div class="fr ${dueCls(d.days)}"><div><b>${esc(d.title)}</b> ${deDate(d.due_on)}${d.repeat ? " 🔁" : ""}
+  el.innerHTML = `<div class="toolbar" style="margin:0 0 6px"><b>Fristen</b>${doc.can_edit ? '<button class="mini" data-new><i data-ic="plus"></i>Frist</button>' : ""}</div>
+    ${open.length ? open.map(d => `<div class="fr ${dueCls(d.days)}"><div><b>${esc(d.title)}</b> ${deDate(d.due_on)}${d.repeat ? ' <i data-ic="repeat"></i>' : ""}
         <small>${dueText(d.days)}${d.lead_days ? ` · Mail ${d.lead_days} Tage vorher` : ""}</small></div>
-        ${doc.can_edit ? `<span class="row"><button class="mini" data-done="${d.id}" title="Erledigt">✓</button><button class="mini" data-dedit="${d.id}">✎</button></span>` : ""}</div>`).join("")
+        ${doc.can_edit ? `<span class="row"><button class="mini iconbtn" data-done="${d.id}" title="Erledigt"><i data-ic="check"></i></button><button class="mini iconbtn" data-dedit="${d.id}" title="Bearbeiten"><i data-ic="pencil"></i></button></span>` : ""}</div>`).join("")
       : '<span class="muted small">Keine offene Frist.</span>'}`;
   box.appendChild(el);
   const reload = () => { openBinder(R.binder.id, doc.id); deadlineCount(); };

@@ -27,11 +27,11 @@ function pickFolder({ title = "Zielordner wählen", start = null, allowNone = fa
     const st = { share: start && my.some(s => s.name === start.share) ? start.share : my[0].name, path: start ? start.path || "" : "" };
     const box = document.createElement("div");
     box.className = "sheet"; box.style.zIndex = 60;
-    box.innerHTML = `<div class="card narrow"><div class="toolbar"><h2>${esc(title)}</h2><button data-x>✕</button></div>
+    box.innerHTML = `<div class="card narrow"><div class="toolbar"><h2>${esc(title)}</h2><button data-x class="iconbtn" title="Schließen"><i data-ic="x"></i></button></div>
       ${extra}
       <label>Freigabe <select data-share>${my.map(s => `<option>${esc(s.name)}</option>`).join("")}</select></label>
       <div class="crumb" data-crumb></div><div class="flist" data-list style="max-height:40vh"></div>
-      <div class="row"><button class="primary" data-ok>Diesen Ordner wählen</button>${writable ? "<button data-new>＋ Neuer Unterordner</button>" : ""}
+      <div class="row"><button class="primary" data-ok>Diesen Ordner wählen</button>${writable ? '<button data-new><i data-ic="plus"></i>Neuer Unterordner</button>' : ""}
         ${allowNone ? '<button data-none>Kein Zielordner</button>' : ""}${altLabel ? `<button data-alt>${esc(altLabel)}</button>` : ""}<button data-x>Abbrechen</button></div><div class="err" data-err></div></div>`;
     document.body.appendChild(box);
     const q = (s) => box.querySelector(s);
@@ -47,8 +47,8 @@ function pickFolder({ title = "Zielordner wählen", start = null, allowNone = fa
       const parts = st.path ? st.path.split("/") : [];
       q("[data-crumb]").innerHTML = `<a data-p="">/${esc(st.share)}</a>` + parts.map((p, i) => ` › <a data-p="${esc(parts.slice(0, i + 1).join("/"))}">${esc(p)}</a>`).join("");
       $$("[data-p]", q("[data-crumb]")).forEach(a => a.onclick = () => { st.path = a.dataset.p; load(); });
-      q("[data-list]").innerHTML = (st.path ? `<div class="frow dir" data-dir="${esc(parts.slice(0, -1).join("/"))}">⬆️ <span class="fname">eine Ebene höher</span></div>` : "") +
-        r.dirs.map(d => `<div class="frow dir" data-dir="${esc(d.path)}">📁 <span class="fname">${esc(d.name)}</span></div>`).join("") +
+      q("[data-list]").innerHTML = (st.path ? `<div class="frow dir" data-dir="${esc(parts.slice(0, -1).join("/"))}"><i data-ic="up"></i><span class="fname">eine Ebene höher</span></div>` : "") +
+        r.dirs.map(d => `<div class="frow dir" data-dir="${esc(d.path)}"><i data-ic="folder"></i><span class="fname">${esc(d.name)}</span></div>`).join("") +
         (!r.dirs.length ? '<div class="frow muted">Keine Unterordner.</div>' : "");
       $$("[data-dir]", q("[data-list]")).forEach(el => el.onclick = () => { st.path = el.dataset.dir; load(); });
       q("[data-ok]").textContent = `„/${st.share}${st.path ? "/" + st.path : ""}“ wählen`;
@@ -85,7 +85,7 @@ async function inboxShow() {
   } catch (e) { m.innerHTML = `<div class="err">${esc(e.message)}</div>`; return; }
   inboxCount();
   if (!E.sources.length) {
-    m.innerHTML = `<section class="card empty"><div style="font-size:42px">📥</div><h2>Kein Eingang eingerichtet</h2>
+    m.innerHTML = `<section class="card empty"><i data-ic="inbox" class="bigic"></i><h2>Kein Eingang eingerichtet</h2>
       <p>${isAdmin() ? "Trage unter <b>Verwaltung → Freigaben → Eingänge</b> den Ordner ein, in den dein Scanner speichert – z. B. <code>Scans/Eingang</code>."
         : "Ein Administrator muss erst einen Eingang einrichten – oder du hast in DSM keinen Zugriff auf den Scan-Ordner."}</p></section>`;
     return;
@@ -96,16 +96,16 @@ window.inboxShow = inboxShow;
 
 function renderInbox() {
   const m = $("eingangMain"), it = E.items[E.sel];
-  m.innerHTML = `<div class="rtitle"><h2>📥 Eingang</h2><div class="row">
+  m.innerHTML = `<div class="rtitle"><h2>Eingang</h2><div class="row">
       <select data-src><option value="">Alle Eingänge (${E.sources.length})</option>${E.sources.map(s => `<option value="${s.id}">${esc(s.name)}</option>`).join("")}</select>
-      <button data-reload>↻ Aktualisieren</button></div></div>
+      <button data-reload><i data-ic="refresh"></i>Aktualisieren</button></div></div>
     ${E.items.length ? `<div class="inwrap">
       <section class="card inlist">${E.items.map((x, i) => `<div class="it ${i === E.sel ? "sel" : ""}" data-i="${i}" title="Auf einen Ordnerrücken ziehen">
-          ${icoFor(x.mime, x.name)}<div><b>${esc(x.name)}</b><small>${esc(x.source)} · ${new Date(x.mtime * 1000).toLocaleString("de-DE", { dateStyle: "short", timeStyle: "short" })} · ${fmtBytes(x.size)}</small></div></div>`).join("")}
+          ${icoFor(x.mime, x.name)}<div><b>${esc(x.name)}</b><small><span>${esc(x.source)}</span> <span class="nowrap">${new Date(x.mtime * 1000).toLocaleString("de-DE", { dateStyle: "short", timeStyle: "short" })}</span> <span class="nowrap">${fmtBytes(x.size)}</span></small></div></div>`).join("")}
         <p class="muted small" style="margin:10px 4px 0">Ziehe eine Datei auf einen Ordnerrücken – oder wähle rechts das Ziel.</p></section>
       <section class="card inprev"><div class="pview" data-pv></div></section>
       <section class="card insort" data-form></section></div>`
-    : '<section class="card empty"><div style="font-size:42px">✅</div><h2>Alles einsortiert</h2><p class="muted">Neue Scans erscheinen hier automatisch.</p></section>'}`;
+    : '<section class="card empty"><i data-ic="checkCircle" class="bigic"></i><h2>Alles einsortiert</h2><p class="muted">Neue Scans erscheinen hier automatisch.</p></section>'}`;
   const src = m.querySelector("[data-src]"); src.value = E.source;
   src.onchange = () => { E.source = src.value; E.sel = 0; inboxShow(); };
   m.querySelector("[data-reload]").onclick = () => inboxShow();
@@ -113,7 +113,7 @@ function renderInbox() {
   $$("[data-i]", m).forEach(el => {
     el.onclick = () => { if (justDragged()) return; E.sel = Number(el.dataset.i); E.nameTouched = false; renderInbox(); };
     pointerDrag(el, {
-      ghost: () => { const g = document.createElement("div"); g.className = "dragchip"; g.textContent = "📄 " + E.items[Number(el.dataset.i)].name; return g; },
+      ghost: () => { const g = document.createElement("div"); g.className = "dragchip"; g.textContent = E.items[Number(el.dataset.i)].name; return g; },
       move: (x, y, t) => { const ms = t && t.closest(".ms[data-mb]"); $$(".ms", m).forEach(s2 => s2.classList.toggle("drop", s2 === ms)); },
       drop: (x, y, t) => {
         $$(".ms", m).forEach(s2 => s2.classList.remove("drop"));
@@ -136,7 +136,7 @@ async function renderSortForm(it) {
   try { sug = await api(`inbox/suggest?share=${encodeURIComponent(it.share)}&path=${encodeURIComponent(it.path)}`); } catch (e) { /* egal */ }
   box.innerHTML = `<h2 style="margin:0">Einsortieren</h2>
     <div class="mini-shelf">${(E.shelf ? E.shelf.boards : []).map(b => `<div class="mrow">${b.binders.map(x =>
-      `<div class="ms ${x.id === E.binderId ? "on" : ""}" data-mb="${x.id}" style="background:${esc(x.color)}" title="${esc(x.title)}"><span>${esc(x.title)}</span></div>`).join("") ||
+      `<div class="ms ${x.id === E.binderId ? "on" : ""}" data-mb="${x.id}" style="background:${esc(binderColor(x.color))}" title="${esc(x.title)}"><span>${esc(x.title)}</span></div>`).join("") ||
       '<span class="muted small" style="color:#e9d5bf">leer</span>'}</div>`).join("")}</div>
     <div class="formgrid">
       <label>Regal <select data-k="shelf">${edit.map(s => `<option value="${s.id}">${esc(s.name)}</option>`).join("")}</select></label>
@@ -221,7 +221,7 @@ async function renderSortForm(it) {
 function toast(text, binderId, docId) {
   const t = document.createElement("div");
   t.className = "toast";
-  t.innerHTML = `✅ ${esc(text)} <button class="mini" data-open>Im Ordner ansehen</button>`;
+  t.innerHTML = `<i data-ic="checkCircle"></i><span>${esc(text)}</span> <button class="mini" data-open>Im Ordner ansehen</button>`;
   document.body.appendChild(t);
   t.querySelector("[data-open]").onclick = () => { t.remove(); showTab("regal", "b" + binderId).then(() => openBinder(binderId, docId)); };
   setTimeout(() => t.remove(), 6000);

@@ -27,13 +27,13 @@
 <header>
   <h1 class="brand"><img class="brandIcon" src="static/icon.png" alt=""><img class="brandLogo hidden" alt="">
     <span><span>Ordner-Regal</span><small class="brandCompany"></small></span></h1>
-  <div class="hsearch"><input id="gq" type="search" autocomplete="off" placeholder="Dokumente suchen … Titel, Dateiname, Schlagwort" aria-label="Suchen"><kbd>/</kbd>
+  <div class="hsearch"><i data-ic="search" class="hsico"></i><input id="gq" type="search" autocomplete="off" placeholder="Suchen" title="Titel, Dateiname, Schlagwort oder Text im Dokument" aria-label="Dokumente suchen"><kbd>/</kbd>
     <div class="sres hidden" id="gres"></div></div>
   <nav id="tabs">
-    <button data-tab="regal">🗄️ Regal</button>
-    <button data-tab="eingang">📥 Eingang <span class="nbadge hidden" id="inBadge"></span></button>
-    <button data-tab="fristen">⏰ Fristen <span class="nbadge hidden" id="dlBadge"></span></button>
-    <button data-tab="admin" class="admin hidden">Verwaltung</button>
+    <button data-tab="regal"><i data-ic="regal"></i><span>Regal</span></button>
+    <button data-tab="eingang"><i data-ic="inbox"></i><span>Eingang</span><span class="nbadge hidden" id="inBadge"></span></button>
+    <button data-tab="fristen"><i data-ic="calendar"></i><span>Fristen</span><span class="nbadge hidden" id="dlBadge"></span></button>
+    <button data-tab="admin" class="admin hidden"><i data-ic="settings"></i><span>Verwaltung</span></button>
   </nav>
   <button class="userchip" id="userChip" data-tab="me" title="Mein Zugang"><span class="av" id="userAv"></span><span class="lbl" id="userName"></span></button>
 </header>
@@ -47,8 +47,8 @@
     <div class="rwrap">
       <aside class="rside">
         <section class="card"><h3 class="rh">Regale</h3><div id="shelfList"></div>
-          <button class="linkbtn admin hidden" id="shelfNew">＋ Neues Regal</button></section>
-        <section class="card"><h3 class="rh">Fristen</h3><div id="dueList" class="dueList"></div></section>
+          <button class="linkbtn admin hidden" id="shelfNew"><i data-ic="plus"></i>Neues Regal</button></section>
+        <section class="card" id="dueCard"><h3 class="rh">Fristen</h3><div id="dueList" class="dueList"></div></section>
         <section class="card"><h3 class="rh">Schlagworte</h3><div id="tagCloud" class="tagcloud"></div></section>
       </aside>
       <section class="rmain" id="regalMain"></section>
@@ -65,12 +65,12 @@
   <!-- VERWALTUNG -->
   <div data-page="admin" class="page hidden">
     <nav class="subnav" id="adminNav" aria-label="Verwaltung">
-      <button data-asec="benutzer">👥 Benutzer</button>
-      <button data-asec="freigaben">📁 Freigaben</button>
-      <button data-asec="einstellungen">⚙️ Einstellungen</button>
-      <button data-asec="mail">✉️ Mail</button>
-      <button data-asec="system" title="Port, Datensicherung, Updates">💾 System</button>
-      <button data-asec="protokoll">📜 Protokoll</button>
+      <button data-asec="benutzer"><i data-ic="users"></i>Benutzer</button>
+      <button data-asec="freigaben"><i data-ic="folder"></i>Freigaben</button>
+      <button data-asec="einstellungen"><i data-ic="settings"></i>Einstellungen</button>
+      <button data-asec="mail"><i data-ic="mail"></i>Mail</button>
+      <button data-asec="system" title="Port, Datensicherung, Updates"><i data-ic="drive"></i>System</button>
+      <button data-asec="protokoll"><i data-ic="log"></i>Protokoll</button>
     </nav>
 
     <section class="card asec" data-asec="benutzer">
@@ -78,7 +78,7 @@
         <label class="inline small"><input type="checkbox" id="uShowInactive"> deaktivierte anzeigen</label></div>
       <div class="scroll"><table id="usersTable"></table></div>
       <details class="more" id="newUserBox">
-        <summary>＋ Benutzer anlegen</summary>
+        <summary><i data-ic="plus"></i>Benutzer anlegen</summary>
         <div class="uform">
           <div class="ugrid">
             <label>Benutzername <input id="nuName" autocomplete="off" autocapitalize="off" placeholder="wie in DSM, z. B. anna"></label>
@@ -100,14 +100,14 @@
     </section>
 
     <section class="card asec" data-asec="freigaben">
-      <div class="toolbar"><h2>Freigegebene Ordner</h2><button id="shCheck" title="Dateien in den eingeschalteten Freigaben zählen, zeigen, was noch nicht im Regal liegt – und abgelegte Dateien prüfen">🔎 Freigaben durchsuchen</button></div>
+      <div class="toolbar"><h2>Freigegebene Ordner</h2><button id="shCheck" title="Dateien in den eingeschalteten Freigaben zählen, zeigen, was noch nicht im Regal liegt – und abgelegte Dateien prüfen"><i data-ic="search"></i>Freigaben durchsuchen</button></div>
       <p class="muted small" style="margin-top:0">Hier wählst du, aus welchen freigegebenen Ordnern Dokumente ins Regal dürfen. Die Dateien bleiben, wo sie sind –
         das Regal merkt sich nur, wo sie liegen. Wer welche Dokumente sieht, richtet sich nach den <b>Rechten in DSM</b>: Ein DSM-Benutzer sieht
         nur Dokumente aus Freigaben, die er auch in der File Station öffnen darf.</p>
       <div class="scroll"><table id="shTable"></table></div>
       <p class="small" id="shInfo"></p>
       <p class="muted small">Das Regal legt Dokumente nicht von selbst ab. „Freigaben durchsuchen“ zeigt, wie viele Dateien in jeder eingeschalteten
-        Freigabe liegen und wie viele davon noch nicht im Regal sind. Mit <b>📂 Übernehmen</b> (oder im Regal „📂 Aus NAS-Ordner“) wird ein Ordner
+        Freigabe liegen und wie viele davon noch nicht im Regal sind. Mit <b>Übernehmen</b> (oder im Regal „Aus NAS-Ordner“) wird ein Ordner
         mit seinen Unterordnern als Regal-Ordner übernommen – auf Wunsch verknüpft, dann kommen neue Dateien automatisch dazu.</p>
       <details class="small" style="margin:8px 0" id="shHelp">
         <summary>Freigabe für das Regal lesbar machen</summary>
@@ -122,7 +122,7 @@
     </section>
 
     <section class="card asec" data-asec="freigaben">
-      <div class="toolbar"><h2>📥 Eingänge</h2><button class="primary mini" id="inNew">＋ Eingang</button></div>
+      <div class="toolbar"><h2>Eingänge</h2><button class="mini" id="inNew"><i data-ic="plus"></i>Eingang</button></div>
       <p class="muted small" style="margin-top:0">Ordner, in die dein Scanner (oder jemand per Hand) neue Dokumente legt – z. B. <code>Scans/Eingang</code>.
         Neue Dateien erscheinen im Reiter <b>Eingang</b>; beim Einsortieren verschiebt das Regal sie in den Zielordner des Regal-Ordners.
         Jeder sieht nur Eingänge, deren Freigabe er in DSM lesen darf; verschieben darf nur, wer dort auch schreiben darf.
@@ -132,7 +132,7 @@
     </section>
 
     <section class="card asec" data-asec="freigaben">
-      <div class="toolbar"><h2>🔎 Volltextsuche</h2><button class="mini" id="ftReindex">Alles neu lesen</button></div>
+      <div class="toolbar"><h2>Volltextsuche</h2><button class="mini" id="ftReindex">Alles neu lesen</button></div>
       <p class="small" id="ftInfo" style="margin-top:0"></p>
       <p class="muted small">Das Regal liest den Text von PDF, Word/Excel/PowerPoint, LibreOffice und Textdateien im Hintergrund – neue Dokumente
         kurz nach dem Ablegen, geänderte Dateien bei der nächsten Runde (alle paar Minuten). Auch die Dateien in den Eingängen werden gelesen.</p>
@@ -184,7 +184,7 @@
     </section>
 
     <section class="card asec" data-asec="mail">
-      <h2>⏰ Fristen-Mails</h2>
+      <h2>Fristen-Mails</h2>
       <p class="muted small" style="margin-top:0">Erinnerungen pro Frist: so viele Tage vorher wie an der Frist eingestellt, am Tag selbst und – solange nicht
         erledigt – erneut im eingestellten Abstand. Dazu einmal pro Woche eine Sammelmail mit allem, was überfällig ist oder in den nächsten
         30 Tagen fällig wird. Empfänger legt man pro Frist fest; Benutzer bekommen Mails an ihre Adresse unter „Mein Zugang“ – und nur,
