@@ -2,6 +2,21 @@
 
 Alle nennenswerten Änderungen an diesem Projekt. Versionen nach [Semantic Versioning](https://semver.org/lang/de/).
 
+## [0.7.0] – 2026-12-03
+
+### Neu
+- **Erreichbarkeit** unter *Verwaltung → System*: „Direkt im Netzwerk erreichbar (`http://NAS:8800`)“ lässt sich
+  abschalten. Dann geht es nur noch über das DSM-Fenster und den Reverse Proxy von DSM mit `https://` – Passwörter
+  (auch die von DSM-Konten) laufen nie unverschlüsselt durchs Heimnetz. Die App startet nach dem Umschalten selbst neu.
+  Neue Installationen sind nur noch über die NAS selbst erreichbar; bestehende bleiben wie bisher erreichbar,
+  Admins sehen dann einen gelben Hinweis.
+
+### Sicherheit
+- **Schutz vor Clickjacking:** Seiten und API-Antworten dürfen nur noch von der App selbst in einen Rahmen geladen
+  werden (`frame-ancestors 'self'`, `X-Frame-Options`). Das DSM-Fenster läuft über `app.cgi` und ist nicht betroffen.
+- **DSM-Fenster (`app.cgi`):** ändernde Anfragen von fremden Webseiten (`Sec-Fetch-Site`/`Origin`) werden abgelehnt –
+  zusätzlich zum CSRF-Schutz (SynoToken) von DSM.
+
 ## [0.6.1] – 2026-12-03
 
 ### Neu
@@ -160,6 +175,7 @@ Erste Version.
   Zwei-Faktor-Code, vier Designs, Name und Logo, nächtliche Datensicherung, Updates übers Paket-Zentrum,
   Änderungsprotokoll mit CSV-Export, Port änderbar, Testmail über eigenen SMTP-Server.
 
+[0.7.0]: https://github.com/rinkelzz/ordner-regal/releases/tag/v0.7.0
 [0.6.1]: https://github.com/rinkelzz/ordner-regal/releases/tag/v0.6.1
 [0.6.0]: https://github.com/rinkelzz/ordner-regal/releases/tag/v0.6.0
 [0.5.2]: https://github.com/rinkelzz/ordner-regal/releases/tag/v0.5.2

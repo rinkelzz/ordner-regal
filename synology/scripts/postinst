@@ -24,6 +24,7 @@ if [ ! -f "${CONFIG}" ]; then
         echo "# Ordner-Regal – Einstellungen. Nach Änderungen das Paket neu starten."
         echo "# Den Port besser in der App ändern (Verwaltung → System) – dann startet sie selbst neu."
         echo "ORG_PORT=${PORT}"
+        echo "ORG_HOST=127.0.0.1   # 0.0.0.0 = auch direkt im Netzwerk erreichbar (in der App: Verwaltung → System)"
         echo "ORG_PUBLIC_URL=\"\""
         echo "ORG_ROOT_PATH=\"\""
         echo "ORG_COOKIE_SECURE=0"
