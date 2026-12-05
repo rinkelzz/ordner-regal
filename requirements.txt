@@ -3,3 +3,5 @@ uvicorn>=0.22,<1.0
 tzdata>=2024.1
 backports.zoneinfo>=0.2.1; python_version < "3.9"
 pypdf>=4.3
+# Nur Obergrenzen für Unterabhängigkeiten (fügt nichts hinzu, wo sie nicht gebraucht werden)
+-c constraints.txt

@@ -2,6 +2,16 @@
 
 Alle nennenswerten Änderungen an diesem Projekt. Versionen nach [Semantic Versioning](https://semver.org/lang/de/).
 
+## [0.8.0] – 2026-12-05
+
+### Neu
+- **Problem melden**: öffnet ein GitHub-Issue, in dem App-, DSM- und Python-Version sowie das Design schon
+  eingetragen sind. Neue Issue-Vorlagen „Fehler melden“ und „Idee oder Wunsch“ mit Hinweis, keine persönlichen
+  Daten einzutragen; Kunden werden aufs Support-Portal verwiesen.
+
+### Behoben
+- `opentelemetry-api` 1.46 (kommt mit neuem FastAPI) brach jede Anfrage – wird über `constraints.txt` ausgeschlossen.
+
 ## [0.7.0] – 2026-12-03
 
 ### Neu
@@ -175,6 +185,7 @@ Erste Version.
   Zwei-Faktor-Code, vier Designs, Name und Logo, nächtliche Datensicherung, Updates übers Paket-Zentrum,
   Änderungsprotokoll mit CSV-Export, Port änderbar, Testmail über eigenen SMTP-Server.
 
+[0.8.0]: https://github.com/rinkelzz/ordner-regal/releases/tag/v0.8.0
 [0.7.0]: https://github.com/rinkelzz/ordner-regal/releases/tag/v0.7.0
 [0.6.1]: https://github.com/rinkelzz/ordner-regal/releases/tag/v0.6.1
 [0.6.0]: https://github.com/rinkelzz/ordner-regal/releases/tag/v0.6.0
