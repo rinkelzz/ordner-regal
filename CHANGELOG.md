@@ -2,6 +2,13 @@
 
 Alle nennenswerten Änderungen an diesem Projekt. Versionen nach [Semantic Versioning](https://semver.org/lang/de/).
 
+## [0.8.1] – 2026-12-06
+
+### Behoben
+- Fehlermeldungen beim Versand (z. B. Testmail, Fristen-Erinnerungen) kamen nur als „Fehler 502“ an: der Webserver von DSM ersetzt
+  5xx-Antworten durch eine eigene Seite. Solche Fehler kommen jetzt als 400 mit dem echten Grund
+  (z. B. „Anmeldung am Mailserver fehlgeschlagen“).
+
 ## [0.8.0] – 2026-12-05
 
 ### Neu
@@ -185,6 +192,7 @@ Erste Version.
   Zwei-Faktor-Code, vier Designs, Name und Logo, nächtliche Datensicherung, Updates übers Paket-Zentrum,
   Änderungsprotokoll mit CSV-Export, Port änderbar, Testmail über eigenen SMTP-Server.
 
+[0.8.1]: https://github.com/rinkelzz/ordner-regal/releases/tag/v0.8.1
 [0.8.0]: https://github.com/rinkelzz/ordner-regal/releases/tag/v0.8.0
 [0.7.0]: https://github.com/rinkelzz/ordner-regal/releases/tag/v0.7.0
 [0.6.1]: https://github.com/rinkelzz/ordner-regal/releases/tag/v0.6.1

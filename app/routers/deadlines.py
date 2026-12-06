@@ -233,7 +233,7 @@ def run_now(admin=Depends(admin_user), conn: sqlite3.Connection = Depends(get_db
     try:
         r = dl.run_due(conn, force=True)
     except MailError as e:
-        raise HTTPException(502, str(e))
+        raise HTTPException(400, str(e))
     if r and r["errors"] and not r["sent"] and not r["digest"]:
-        raise HTTPException(502 if smtp_config(conn)["host"] else 400, "; ".join(r["errors"][:3]))
+        raise HTTPException(400, "; ".join(r["errors"][:3]))
     return {**_settings(conn), "result": r}
